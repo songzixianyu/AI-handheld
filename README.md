@@ -330,6 +330,20 @@ The scripts generate files without flashing. If the build fails, inspect `d126-h
 
 **SD updates** require a newer version, matching board, channel and base font. Place `ota.cpio` at the card root, connect power and use the SD update option in Profile under the firmware version. SD updates leave the bootloader in place. Matching package formats do not guarantee identical cloud settings.
 
+### 14.3 WebUSB updates
+
+**First installation or recovery** · Back up your data and remove `ota.cpio` from the SD card root. Connect a data cable to the handheld’s USB flashing port. Hold START, tap RESET, then release START to enter the factory BootROM. Follow the vendor’s driver instructions and use AiBurn to flash a matching full `.img` with the WebUSB bootloader. System-only SD and online updates leave the bootloader unchanged.
+
+**Subsequent browser updates** · The flashing page must support this bootloader. Windows can use the device descriptors to select its built-in WinUSB driver. USB flashing and serial diagnostics use separate interfaces. First-time driver matching, browser writes and reboot still need testing on this board.
+
+1. Close AiBurn and connect the flashing port directly to your computer with a USB data cable. Leave START released and **tap RESET once**. Once USB configuration completes, the handheld waits for the browser. The screen may stay dark.
+2. Open a trusted flashing page in desktop Chrome or Edge. Check the board and image, select the device and grant access. Keep power and USB connected throughout writing and verification. Reboot from the page once the readback matches.
+3. To return to the library **before writing starts**, keep the handheld powered, disconnect the USB data cable and tap RESET. Also disconnect the data cable before testing A/B rollback to keep resets from entering WebUSB mode.
+
+**For web developers** · Select configuration 1, claim interface 0, receive on endpoint 1 and send on endpoint 2. Issue `GET_HWINFO` and check for a 108-byte payload starting with `HWINFO`. Skip the BootROM downloader and second connection only when `boot_stage` (`payload[40]`) is 1. The boot stage selects the connection flow only.
+
+Before writing, verify the board, storage medium, partition table and active system slot (`os` or `os_r`). Stop if a trial boot is pending confirmation or the target slot is unclear. Never hardcode `os` as the destination. For an application update, extract only the target partition data. Check CRC32 and compare the full readback.
+
 ## 15. Debug and FAQ
 
 ### 15.1 Serial diagnostics

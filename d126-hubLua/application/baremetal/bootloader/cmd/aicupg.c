@@ -28,6 +28,9 @@
 #include <hal_wri.h>
 #include <wdt.h>
 #include <progress_bar.h>
+#ifdef AICUPG_WEBUSB
+#include <usbd_core.h>
+#endif
 #ifdef LPKG_CHERRYUSB_HOST
 #include <usbh_core.h>
 #endif
@@ -187,6 +190,37 @@ static int do_uart_protocol_upg(int intf, char *mode)
 
 extern int usb_init(void);
 extern int usb_deinit(void);
+#ifdef AICUPG_WEBUSB
+#define EXTRESET_PROBE_MS 300U
+#define EXTRESET_CONFIG_MS 5000U
+
+/* Only RESET probes for a host. Keep one USB session through both stages.
+ * After configuration, neither timeout applies to the upgrade protocol. */
+static bool extreset_host_ready(void)
+{
+    u64 start = aic_get_time_ms();
+    unsigned int elapsed;
+
+    while (!usbd_enumeration_seen(0) && !usb_device_is_configured(0) &&
+           aic_get_time_ms() - start < EXTRESET_PROBE_MS) {
+    }
+    elapsed = (unsigned int)(aic_get_time_ms() - start);
+    if (!usbd_enumeration_seen(0) && !usb_device_is_configured(0)) {
+        printf("[WebUSB] No host request in %u ms, normal boot\n", elapsed);
+        return false;
+    }
+    printf("[WebUSB] Host request at %u ms\n", elapsed);
+    if (!usb_device_is_configured(0) && !usbd_connect_check(EXTRESET_CONFIG_MS)
+        && !usb_device_is_configured(0)) {
+        printf("[WebUSB] Host did not configure USB, normal boot\n");
+        return false;
+    }
+    printf("[WebUSB] USB configured, ready for WebUSB at %u ms\n",
+           (unsigned int)(aic_get_time_ms() - start));
+    return true;
+}
+#endif
+
 static int do_usb_protocol_upg(int intf, char *mode)
 {
     int ret = 0;
@@ -215,6 +249,12 @@ static int do_usb_protocol_upg(int intf, char *mode)
     }
     aicupg_initialize(&init);
     usb_init();
+#ifdef AICUPG_WEBUSB
+    if (mode && !strcmp(mode, "extreset") && !extreset_host_ready()) {
+        usb_deinit();
+        return -1;
+    }
+#endif
     start_tm = aic_get_time_us();
     while (1) {
         if (ctrlc())

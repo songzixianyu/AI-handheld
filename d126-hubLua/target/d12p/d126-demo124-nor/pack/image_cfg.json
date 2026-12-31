@@ -29,7 +29,7 @@
                 "ram": "0x30043000"
             },
              "spl": {
-                 "file": "bootloader.aic",
+                 "file": "bootloader_ram.aic",
                  "attr": ["required", "run"],
                  "ram": "CONFIG_AIC_BOOTLOADER_LOAD_BASE",
              },
@@ -76,6 +76,19 @@
                     "pbp2": "d12p.pbp",
                 },
             },
+             "bootloader_ram.aic": {
+                 "head_ver": "0x00010001",
+                 "loader": {
+                     "file": "bootloader_ram.bin",
+                     "load address": "CONFIG_AIC_BOOTLOADER_LOAD_BASE",
+                     "entry point": "CONFIG_AIC_BOOTLOADER_TEXT_BASE",
+                     "run in dram": "false",
+                 },
+                 "resource": {
+                     "private2": "pbp_cfg.bin",
+                     "pbp2": "d12p.pbp",
+                 },
+             },
              "bootloader.aic": {
                  "head_ver": "0x00010001",
                  "loader": {

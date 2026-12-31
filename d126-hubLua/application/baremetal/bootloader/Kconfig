@@ -117,6 +117,17 @@ if AICUPG_SUPPORT
         select LPKG_CHERRYUSB_DEVICE_AICUPG_FOR_USB
         select AIC_USING_USB0
 
+    config AICUPG_WEBUSB
+        bool "WinUSB and RESET entry for D126 SPI NOR"
+        depends on AIC_CHIP_D12P && AICUPG_USB_ENABLE && AIC_WRI_DRV_V16
+        depends on AIC_BOOTLOADER_CMD_NOR_BOOT && !AIC_BOOTLOADER_DUAL_SPL
+        depends on LPKG_CHERRYUSB_DEVICE_CLASS_AIC_SINGLE
+        default n
+        help
+          Enable Microsoft OS 1.0 descriptors and a 300 ms host probe on
+          external reset. An explicit gotobl request goes directly to USB.
+          For the single-interface SPI NOR Flash bootloader only.
+
     config AICUPG_HID_ENABLE
         bool "Upgrading by HID"
         default n

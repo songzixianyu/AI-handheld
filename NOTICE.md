@@ -14,9 +14,9 @@
 
 ## 原厂 SDK 变更范围
 
-本次适配于 2026-12-30 复核，基于 ArtInChip Luban-Lite 提交 `8e0607f7fa1e630a72b86e0e19f53f4bcabf2523`。原作者信息见上游各文件头和 SDK ReadMe.md。对照该提交，已在改动的 35 个 Apache-2.0 覆盖文件和无线补丁涉及的 1 个 Apache-2.0 文件中标明本项目的修改。应用目录是 `d126-hubLua/application/rt-thread/md345`。
+本次适配于 2026-12-31 复核，基于 ArtInChip Luban-Lite 提交 `8e0607f7fa1e630a72b86e0e19f53f4bcabf2523`。原作者信息见上游各文件头和 SDK ReadMe.md。对照该提交，已在改动的 42 个 Apache-2.0 覆盖文件和无线补丁涉及的 1 个 Apache-2.0 文件中标明本项目的修改。应用目录是 `d126-hubLua/application/rt-thread/md345`。
 
-- application/baremetal/bootloader 和 packages/artinchip/env 涉及启动槽、回退、环境变量与串口行为。
+- application/baremetal/bootloader 和 packages/artinchip/env 涉及启动槽、回退、环境变量与串口行为。启动程序和 CherryUSB 的 D126 WebUSB 支持基于 ArtInChip 提供的适配补丁，包含外部复位探测、WinUSB 描述符和分区操作修订。
 - application/rt-thread/md345 提供掌机菜单、显示、音频、存储、Lua 运行时、配网与可配置云服务。
 - target、bsp、win_cmd.bat 和 tools 提供板级引脚、时钟、显示、音频、Flash、构建与打包适配。
 - kernel/rt-thread 和 packages/third-party/cherryusb 包含网络、存储卡和 USB 传输适配。DHCP 服务保留 [dhcp_server_raw.c](d126-hubLua/kernel/rt-thread/components/net/lwip-dhcpd/dhcp_server_raw.c) 文件头中的版权、三项再分发条件和免责声明。

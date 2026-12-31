@@ -1,8 +1,12 @@
 application/baremetal/bootloader/Kconfig
 application/baremetal/bootloader/cmd/aicupg.c
+application/baremetal/bootloader/cmd/aicupg_detect.c
 application/baremetal/bootloader/cmd/nor_boot.c
 application/baremetal/bootloader/lib/absystem/absystem.c
 application/baremetal/bootloader/lib/absystem/absystem.h
+application/baremetal/bootloader/lib/aicupg/fwc_cmd.c
+application/baremetal/bootloader/lib/aicupg/nor_fwc.c
+application/baremetal/bootloader/lib/aicupg/upg_fat.c
 application/baremetal/bootloader/main.c
 application/rt-thread/md345/Kconfig
 application/rt-thread/md345/SConscript
@@ -426,6 +430,9 @@ packages/artinchip/env/env.c
 packages/artinchip/env/env.h
 packages/third-party/cherryusb/class/msc/usbd_msc.c
 packages/third-party/cherryusb/class/msc/usbd_msc.h
+packages/third-party/cherryusb/core/usbd_core.c
+packages/third-party/cherryusb/core/usbd_core.h
+packages/third-party/cherryusb/demo/aicupg_for_usb.c
 packages/third-party/cherryusb/demo/msc_storage_template.c
 packages/third-party/cherryusb/osal/usb_osal_rtthread.c
 packages/third-party/cherryusb/port/aic/usb_dc_aic.c
@@ -437,6 +444,8 @@ target/d12p/d126-demo124-nor/include/board.h
 target/d12p/d126-demo124-nor/pack/image_cfg.json
 target/d12p/d126-demo124-nor/pinmux.c
 target/d12p/d126-demo124-nor/sys_clk.c
+target/d12p/d126-demo124-nor/tools/webusb_boot.py
+target/d12p/d126-demo124-nor/tools/webusb_check.py
 tools/scripts/aic_build.py
 tools/scripts/onestep/make_boot_and_app.bat
 win_cmd.bat

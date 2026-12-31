@@ -49,6 +49,10 @@ if b'SEGA MEGA DRIVE' in data or b'gwenesis' in data:
     raise ValueError("MD runtime still present")
 os_image = parts[b'image.target.os']
 spl = parts[b'image.target.spl']
+board = sdk/'target/d12p/d126-demo124-nor'
+sys.path.insert(0, str(board/'tools'))
+from webusb_check import validate_boot
+validate_boot(parts, board/'pack')
 if b'[hw] boot_console=log' not in spl or b'[hw] console=log' not in os_image:
     raise ValueError("Rebuild bootloader and application with interactive consoles disabled")
 if b'A/B update failed, using previous system %s.' not in spl:
