@@ -12,6 +12,7 @@ struct hub_diag_state {
     unsigned hold_ms, ap_start;
     bool playing; /* Either half of the shared codec is running. */
     uint64_t hold, next, next_pulse, next_light, next_link, next_list;
+    uint64_t next_tone, second_tone;
     int mv, target, result[DIAG_AUDIO_MIC+1];
     struct hub_diag_board board;
     struct diag_audio_status audio;

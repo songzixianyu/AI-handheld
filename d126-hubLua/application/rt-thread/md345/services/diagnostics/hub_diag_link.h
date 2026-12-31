@@ -15,7 +15,7 @@ struct diag_ap {
 };
 struct diag_link {
     int tf,bt,wifi;
-    unsigned tf_mib,hci,ap_count;
+    unsigned tf_gb10,hci,ap_count; /* Decimal GB tenths. 1 GB = 1000000000 bytes. */
     bool truncated;
     struct diag_ap aps[DIAG_AP_MAX]; /* Strongest first, valid up to ap_count. */
 };

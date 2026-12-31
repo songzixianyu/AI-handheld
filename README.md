@@ -374,10 +374,11 @@ From the library, press SELECT and open **Hardware test**. Release the key used 
 | 18 keys | Press and release each button including shoulders, stick clicks and volume keys. Yellow means held and green means tested. Volume presses do not change the level here |
 | Sticks | Start with both sticks released. Rotate each stick until its four markers turn green. Values are raw samples |
 | LED and motor | A 900 ms light pulse and a 120 ms vibration start on entry and repeat every three seconds. Vibration waits during recording. Counters show triggers |
+| Automatic speaker test | Every three seconds while idle, speaker 1 plays a low tone and speaker 2 plays a higher tone. Each lasts about 0.4 seconds. Match each sound to the highlighted speaker. The tones work independently of the microphone and pause during recording and voice playback |
 | Speaker 1 | Unplug headphones and set the volume to 30 before entering. Hold X for about 0.2 seconds until recording starts. Speak and release to play once through speaker 1. Playback starts automatically after five seconds. If the clip is empty, wait for recording to start before speaking |
 | Speaker 2 | Release all keys, then hold A to record a new phrase. Release or wait five seconds. Listen for the second phrase through speaker 2 alone. Playback status confirms data transfer only |
 | Audio privacy | The clip stays in RAM and is cleared after playback, interruption or exit. Mute or connected headphones prevent speaker playback. Test volume is capped at 30 |
-| Device state | Inspect battery, external power, STAT, acceleration, headphone ADC, card capacity and Bluetooth HCI version. The test neither writes to the card nor pairs devices |
+| Device state | Inspect battery, external power, STAT, acceleration, headphone ADC, total card capacity in decimal GB to one decimal place and Bluetooth HCI version. The test neither writes to the card nor pairs devices |
 | Nearby Wi-Fi | The list groups duplicate names, keeps the strongest signal and shows six entries at a time. Groups rotate every three seconds. Wi-Fi stays off if disabled. Cover network names before sharing photos |
 
 ### 15.3 FAQ
@@ -389,5 +390,5 @@ From the library, press SELECT and open **Hardware test**. Release the key used 
 | SD update refused | Check the version, board and font. Back up and use AiBurn for the same version |
 | No save option | Check that the game implements both callbacks and the card is writable. Progress goes into `Saves` |
 | Headphone state stays unknown | Check PA7. Valid readings below 1024 indicate unplugged and above 3072 indicate inserted. Other readings or a failed read leave the state unknown |
-| Only one speaker is audible | Remove headphones, set volume to 30 and compare the same phrase using X and A. Check the silent speaker, wiring and amplifier. If both are silent, check mute, jack detection and microphone level |
+| Only one speaker is audible | Remove headphones and set the volume to 30. Listen for both automatic tones. Check the silent side's speaker, wiring and amplifier. If both tones work but speech playback fails, check the microphone and recording level |
 | Checker reports extra files | Run it in the clean overlay. Keep the SDK, logs and local settings in the separate workspace |

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* One hold captures one clip for one physical amplifier. */
+/* Independent speaker probes and single-use voice clips share one output. */
 #include "services/diagnostics/hub_diag_audio.h"
 #include "services/ai/hub_ai.h"
 #include "drivers/audio/md_audio.h"
@@ -7,9 +7,11 @@
 
 enum {
     RATE=24000, FRAME=400, MIC_PERIOD=FRAME*2, SECONDS=5, CLIP=SECONDS*RATE,
-    HISTORY=14, LEVEL_PERIODS=6, FLAT_SAMPLES=48000*600/1000
+    HISTORY=14, LEVEL_PERIODS=6, FLAT_SAMPLES=48000*600/1000,
+    TONE_SAMPLES=RATE*400/1000
 };
 _Static_assert(CLIP%FRAME==0,"A recording must contain whole audio frames");
+_Static_assert(TONE_SAMPLES%FRAME==0,"Tone must contain whole audio frames");
 static struct diag_audio_status status;
 static int16_t *clip;
 static int16_t frame[HISTORY+MIC_PERIOD]; /* capture with history, or stereo output */
@@ -55,8 +57,10 @@ void diag_audio_close(void)
 
 static void begin(int mode,unsigned volume,int headphone,uint64_t now)
 {
-    if(mode==DIAG_AUDIO_MIC)discard();
-    status=(struct diag_audio_status){.mode=mode};
+    bool tone=mode==DIAG_AUDIO_TONE1 || mode==DIAG_AUDIO_TONE2;
+    if(mode==DIAG_AUDIO_MIC || tone)discard();
+    if(tone)mode=mode==DIAG_AUDIO_TONE1?DIAG_AUDIO_SPK1:DIAG_AUDIO_SPK2;
+    status=(struct diag_audio_status){.mode=mode,.tone=tone};
     if(ai_busy()){
         finish(DIAG_AUDIO_BUSY,-RT_EBUSY);
         return;
@@ -69,11 +73,12 @@ static void begin(int mode,unsigned volume,int headphone,uint64_t now)
         int rc=clip?md_mic_start():-RT_ENOMEM;
         if(rc)finish(DIAG_AUDIO_ERROR,rc);
         else status.state=DIAG_AUDIO_RECORDING;
-    }else if(!length){
+    }else if(!tone && (!clip || !length)){
         finish(DIAG_AUDIO_ERROR,-RT_EEMPTY);
     }else if(!volume || headphone==1){
         finish(DIAG_AUDIO_MUTED,0);
     }else{
+        if(tone)length=TONE_SAMPLES;
         int rc=md_audio_test_open(mode==DIAG_AUDIO_SPK1,mode==DIAG_AUDIO_SPK2);
         if(rc)finish(DIAG_AUDIO_ERROR,rc);
         else status.state=DIAG_AUDIO_PLAYING;
@@ -158,13 +163,27 @@ static void record(uint64_t now,bool final)
     }
 }
 
+/* 96 steps per cycle at 24 kHz. Step by 2 for 500 Hz or 3 for 750 Hz.
+ * Use a quarter sine and the same 10 ms fade as voice playback. */
+static int tone_sample(unsigned pos)
+{
+    static const int16_t quarter[25]={
+        0,523,1044,1561,2071,2572,3061,3538,4000,4445,4870,5275,5657,
+        6015,6347,6652,6928,7175,7391,7575,7727,7846,7932,7983,8000
+    };
+    unsigned phase=pos*(status.mode==DIAG_AUDIO_SPK1?2u:3u)%96;
+    unsigned i=phase%48;
+    int sample=quarter[i>24?48-i:i];
+    return phase>=48?-sample:sample;
+}
+
 static void play(uint64_t now,unsigned volume)
 {
     md_audio_volume(volume);
     for(unsigned n=0;n<2 && used<length && md_audio_space();n++){
         for(unsigned i=0;i<FRAME;i++){
             unsigned pos=used+i;
-            int sample=(clip[pos]-center)*scale/256;
+            int sample=status.tone?tone_sample(pos):(clip[pos]-center)*scale/256;
             unsigned edge=pos<length/2?pos:length-1-pos;
             if(edge<RATE/100)sample=sample*(int)edge/(RATE/100);
             frame[i*2]=frame[i*2+1]=sample;
@@ -194,7 +213,8 @@ void diag_audio_poll(struct diag_audio_status *out,int mode,unsigned volume,uint
         finish(DIAG_AUDIO_MUTED,0);
     }else if(active && (now-last_io>=250000 || (playing && now-start>=(SECONDS+2)*1000000u))){
         finish(DIAG_AUDIO_ERROR,-RT_ETIMEOUT);
-    }else if(!active && mode>=DIAG_AUDIO_SPK1 && mode<=DIAG_AUDIO_MIC){
+    }else if(!active && ((mode>=DIAG_AUDIO_SPK1 && mode<=DIAG_AUDIO_MIC) ||
+                         mode==DIAG_AUDIO_TONE1 || mode==DIAG_AUDIO_TONE2)){
         begin(mode,volume,out->headphone,now);
     }else if(status.state==DIAG_AUDIO_RECORDING){
         record(now,mode==DIAG_AUDIO_FINISH || now-start>=SECONDS*1000000u);

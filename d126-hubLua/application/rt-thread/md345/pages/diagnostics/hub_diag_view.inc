@@ -91,8 +91,9 @@ static void diag_status_view(const struct md_ui *ui)
     diag_text(86,257,16,s->mv>0?ICE:HONEY,s->mv>0?line:"-- mV",0);
     snprintf(line,sizeof line,"USB %d  STAT %d",!!b->usb,!!b->stat);
     diag_text(328,257,16,DIM,line,2);
-    if(l->tf==DIAG_OK)snprintf(line,sizeof line,"TF %u MiB",l->tf_mib);
-    else snprintf(line,sizeof line,"TF %s",diag_result_text(l->tf));
+    if(l->tf!=DIAG_OK)snprintf(line,sizeof line,"TF %s",diag_result_text(l->tf));
+    else if(!l->tf_gb10)snprintf(line,sizeof line,"TF <0.1 GB");
+    else snprintf(line,sizeof line,"TF %u.%u GB",l->tf_gb10/10,l->tf_gb10%10);
     diag_text(29,284,16,l->tf==DIAG_OK?MINT:HONEY,line,0);
     if(l->bt==DIAG_OK)snprintf(line,sizeof line,"BT HCI 0x%02X",l->hci);
     else snprintf(line,sizeof line,"BT %s",diag_result_text(l->bt));
@@ -121,11 +122,13 @@ static void diag_status_view(const struct md_ui *ui)
     for(int i=0;i<2;i++){
         int channel=i?DIAG_AUDIO_SPK2:DIAG_AUDIO_SPK1;
         int state=live && s->target==channel?DIAG_AUDIO_RECORDING:s->result[channel];
+        bool tone=s->audio.tone && s->audio.mode==channel && s->audio.state!=DIAG_AUDIO_DONE;
+        if(tone)state=s->audio.state;
         bool active=state==DIAG_AUDIO_PLAYING || state==DIAG_AUDIO_RECORDING;
         if(active)box(i?174:22,359,i?161:142,26,7,live?HONEY:MINT);
         diag_text(i?181:29,372,16,active?INK:DIM,i?tr("喇叭 2","SPK2"):tr("喇叭 1","SPK1"),0);
         uint16_t color=active?INK:state==DIAG_AUDIO_DONE?DIAG_AQUA:state==DIAG_AUDIO_IDLE?DIM:HONEY;
-        diag_text(i?328:156,372,16,color,diag_speaker(state),2);
+        diag_text(i?328:156,372,16,color,tone && active?tr("试音","Tone"):diag_speaker(state),2);
     }
     strip(29,388,299,DIAG_EDGE);
     diag_disk(34,414,5,b->motor_on?HONEY:b->pulses?MINT:DIAG_WARN);
@@ -212,7 +215,7 @@ static void diag_audio_hint(const struct md_ui *ui)
     if(s->result[DIAG_AUDIO_MIC]==DIAG_AUDIO_ERROR || s->result[DIAG_AUDIO_MIC]==DIAG_AUDIO_BUSY){
         hint=tr("录音失败，松开后重试","Release and retry recording");
         color=HONEY;
-    }else if(s->audio.state==DIAG_AUDIO_PLAYING){
+    }else if(s->audio.state==DIAG_AUDIO_PLAYING && !s->audio.tone){
         hint=s->target==DIAG_AUDIO_SPK1?tr("喇叭 1 正在回放","Playing speaker 1"):
                                         tr("喇叭 2 正在回放","Playing speaker 2");
         color=MINT;

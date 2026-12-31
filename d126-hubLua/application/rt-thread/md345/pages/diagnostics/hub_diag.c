@@ -66,7 +66,8 @@ static void poll_codec(struct hub_diag_state *s,int mode,unsigned volume,uint64_
     a->headphone=s->board.headphone;
     a->jack_raw=s->board.jack_raw;
     diag_audio_poll(a,mode,volume>30?30:volume,now);
-    s->result[a->mode]=a->state;
+    /* Keep the manual voice and microphone results across periodic tones. */
+    if(!a->tone)s->result[a->mode]=a->state;
     s->playing=a->state==DIAG_AUDIO_RECORDING || a->state==DIAG_AUDIO_PLAYING;
     if(a->state!=state || mode)*redraw=true;
 }
@@ -76,16 +77,40 @@ static bool preparing(const struct hub_diag_state *s)
     return s->held==MD_KEY_X || s->held==MD_KEY_A;
 }
 
+static void defer_tones(struct hub_diag_state *s,uint64_t now)
+{
+    /* Allow the jack to settle on entry. Never catch up after a voice test. */
+    s->next_tone=now+500000;
+    s->second_tone=0;
+}
+
+static void auto_sound(struct hub_diag_state *s,unsigned volume,uint64_t now,bool *redraw)
+{
+    if(s->held || s->board.motor_on)return;
+    if(now>=s->next_tone){
+        /* Schedule both even if amplifier 1 fails to open. */
+        s->next_tone=now+DIAG_PERIOD_US;
+        s->second_tone=now+750000;
+        poll_codec(s,DIAG_AUDIO_TONE1,volume,now,redraw);
+    }else if(s->second_tone && now>=s->second_tone){
+        s->second_tone=0;
+        poll_codec(s,DIAG_AUDIO_TONE2,volume,now,redraw);
+    }
+}
+
 static void sound(struct hub_diag_state *s,unsigned volume,uint64_t now,bool *redraw)
 {
     if(!volume || s->board.headphone==1){
         /* No deferred replay after unplugging or restoring volume. */
+        defer_tones(s,now);
         if(s->playing){
+            if(!s->audio.tone){
+                s->result[s->target]=DIAG_AUDIO_MUTED;
+                s->result[DIAG_AUDIO_MIC]=DIAG_AUDIO_IDLE;
+            }
             diag_audio_close();
             s->audio=(struct diag_audio_status){0};
             s->playing=false;
-            s->result[s->target]=DIAG_AUDIO_MUTED;
-            s->result[DIAG_AUDIO_MIC]=DIAG_AUDIO_IDLE;
             *redraw=true;
         }
         if(preparing(s))s->held=0;
@@ -95,14 +120,18 @@ static void sound(struct hub_diag_state *s,unsigned volume,uint64_t now,bool *re
     if(preparing(s) && now-s->hold>=DIAG_HOLD_MS*1000u && !s->board.motor_on){
         /* A new deliberate hold can cut short the previous replay. */
         if(s->playing)diag_audio_close();
-        if(s->audio.state==DIAG_AUDIO_PLAYING)s->result[s->target]=DIAG_AUDIO_IDLE;
+        if(!s->audio.tone && s->audio.state==DIAG_AUDIO_PLAYING)s->result[s->target]=DIAG_AUDIO_IDLE;
+        defer_tones(s,now);
         s->target=s->held==MD_KEY_X?DIAG_AUDIO_SPK1:DIAG_AUDIO_SPK2;
         s->held=0;
         s->result[s->target]=DIAG_AUDIO_IDLE;
         poll_codec(s,DIAG_AUDIO_MIC,volume,now,redraw);
         return;
     }
-    if(!s->playing)return;
+    if(!s->playing){
+        auto_sound(s,volume,now,redraw);
+        return;
+    }
     if(s->audio.state==DIAG_AUDIO_RECORDING){
         uint32_t key=s->target==DIAG_AUDIO_SPK1?MD_KEY_X:MD_KEY_A;
         /* The owner stays latched even if another switch is tested. */
@@ -110,6 +139,7 @@ static void sound(struct hub_diag_state *s,unsigned volume,uint64_t now,bool *re
         if(s->audio.state==DIAG_AUDIO_DONE && s->audio.ready)
             poll_codec(s,s->target,volume,now,redraw);
     }else poll_codec(s,0,volume,now,redraw);
+    if(!s->playing && !s->audio.tone)defer_tones(s,now);
 }
 
 bool hub_diag_tick(unsigned volume,bool *redraw)

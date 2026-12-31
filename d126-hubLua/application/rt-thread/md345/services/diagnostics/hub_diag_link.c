@@ -34,7 +34,7 @@ bool diag_link_sd_busy(void)
     return sd_busy;
 }
 
-static int check_tf(unsigned *mib)
+static int check_tf(unsigned *gb10)
 {
     static unsigned char sector[512] __attribute__((aligned(64)));
     struct rt_device_blk_geometry geo={0};
@@ -50,7 +50,9 @@ static int check_tf(unsigned *mib)
     if(rt_device_control(sd,RT_DEVICE_CTRL_BLK_GETGEOME,&geo)==RT_EOK &&
        geo.bytes_per_sector==sizeof sector && geo.sector_count>=2048 &&
        rt_device_read(sd,0,sector,1)==1){
-        *mib=geo.sector_count/2048;
+        uint64_t bytes=(uint64_t)geo.sector_count*sizeof sector;
+        /* Round once to the nearest tenth of a decimal GB. */
+        *gb10=(unsigned)((bytes+50000000ULL)/100000000ULL);
         result=DIAG_OK;
     }
     memset(sector,0,sizeof sector);
@@ -243,13 +245,13 @@ static void link_worker(void *unused)
         sd_busy=check;
         rt_exit_critical();
         if(check){
-            unsigned mib=0;
-            int tf=check_tf(&mib);
+            unsigned gb10=0;
+            int tf=check_tf(&gb10);
             rt_enter_critical();
             sd_busy=false;
             if(current(id)){
                 state.tf=tf;
-                state.tf_mib=mib;
+                state.tf_gb10=gb10;
             }
             rt_exit_critical();
             continue;
