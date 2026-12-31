@@ -114,7 +114,7 @@ bool hub_input(struct md_ui *ui,uint32_t k,bool *redraw)
         hub_wifi_input(ui,k,redraw);
         break;
     case HUB_TRANSFER: case HUB_USB_CONFIRM: case HUB_USB: case HUB_EXIT_USB:
-    case HUB_IMPORT: case HUB_RESULT: case HUB_ISSUES: case HUB_USB_FAIL: case HUB_NO_CARD:
+    case HUB_IMPORT: case HUB_CZL: case HUB_RESULT: case HUB_ISSUES: case HUB_USB_FAIL: case HUB_NO_CARD:
         hub_transfer_input(ui,k,redraw);
         break;
     case HUB_AI_EDIT: case HUB_STORE_SEARCH: case HUB_SEARCH: case HUB_PASSWORD:

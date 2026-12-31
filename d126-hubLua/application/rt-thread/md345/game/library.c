@@ -28,6 +28,7 @@ struct index_set {
     unsigned *order;
     LibIssue *issues;
     unsigned invalid;
+    bool has_packages;
     int count,capacity;
 };
 static struct index_set current;
@@ -535,6 +536,13 @@ static int by_dir(const void *a,const void *b)
     const LibGame *x=*(LibGame *const *)a,*y=*(LibGame *const *)b;
     return strcasecmp(x->dir,y->dir);
 }
+int lib_czl_name(const char *leaf)
+{
+    size_t n=strlen(leaf);
+    return leaf[0]!='.' && n>4 && !strcasecmp(leaf+n-4,".czl");
+}
+int lib_has_packages(void){return current.has_packages;}
+
 int lib_scan(const char *root,unsigned *invalid)
 {
     char root_dir[160];
@@ -561,6 +569,16 @@ int lib_scan(const char *root,unsigned *invalid)
         if(n<0 || (size_t)n>=sizeof path){
             if(invalid && !add_issue(&next,e->d_name,"路径过长")){ok=0;break;}
             continue;
+        }
+        /* Avoid opening game.json under an archive. Directories named
+         * *.czl remain ordinary games. Indexing by itself never installs. */
+        if(lib_czl_name(e->d_name)){
+            struct stat st;
+            if(!scan_stat(path,&st,&ok) && S_ISREG(st.st_mode)){
+                next.has_packages=true;
+                continue;
+            }
+            if(!ok)break;
         }
         LibGame item;
         const char *reason=probe(path,&item,&ok);

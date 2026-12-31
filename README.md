@@ -247,7 +247,9 @@ L3 and R3 mean pressing the sticks. They have no system shortcuts and can be che
 
 ### 11.2 SD layout
 
-To install manually, copy each unpacked game directory into `Games` at the card root. After USB transfer, eject the drive on the computer, exit transfer on the handheld and wait for the library to rescan.
+Copy trusted packages directly into `Games` at the card root, for example `Games/MyGame.czl`. Keep the original file name. The base name must match the game ID inside the package. Both `.czl` and `.CZL` work. Packages at the card root or inside subfolders are ignored. After USB transfer, safely eject the drive on the computer before exiting transfer on the handheld.
+
+The handheld installs packages at startup, on leaving USB transfer or when you scan the library from the transfer menu. Leave room for extraction and keep the card inserted and power on. A successful installation removes the package. A failed one keeps it. If a folder exists, press A to confirm replacement or B to skip and keep both the existing game and the package. The next scan will ask again. Press A in the library to play. Saves stay in `Saves`. Loading earlier progress requires the same save ID and a compatible format.
 
 ```text
 Games/
@@ -261,7 +263,7 @@ Saves/            for games that implement saves
 Fonts/            optional fallback fonts
 ```
 
-Keep any additional resource groups included by the game. The store installer unpacks `.CZL` files. Copying the archive itself to `Games` will not install it.
+You can also copy a complete unpacked game folder as shown above. Keep any additional resource groups. Both methods work offline.
 
 ## 12. Protocols
 

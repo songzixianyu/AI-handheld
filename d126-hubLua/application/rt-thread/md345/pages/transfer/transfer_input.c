@@ -4,6 +4,7 @@
 #include "pages/diagnostics/hub_diag.h"
 #include "drivers/power/hub_monitor.h"
 #include "services/store/store.h"
+#include "services/storage/czl_import.h"
 #include <rtthread.h>
 
 static unsigned previous_status;
@@ -35,6 +36,45 @@ static bool transfer_update(void)
         hub_page_set(HUB_OTA);
     }
     return true;
+}
+
+bool hub_czl_start(bool boot)
+{
+    if(!czl_begin(boot))return false;
+    hub_page_set(HUB_CZL);
+    return true;
+}
+
+static void show_result(bool indexed)
+{
+    if(!indexed && (hub.usb_result==SCAN_ONLY || !library_ready() ||
+                    hub_shutdown_seconds(false)==HUB_POWER_DUE)){
+        hub_page_set(scan_failed());
+        return;
+    }
+    hub_page_set(HUB_RESULT);
+    hub_probe_update(false);
+    if(hub.usb_result==USB_CHECKING)transfer_update();
+}
+
+static void finish_packages(struct md_ui *ui)
+{
+    /* Include loose folders and packages from the same USB transfer.
+     * The second scan compares against the first scan, not the old card. */
+    struct scan_result before=hub.scan;
+    bool ok=hub_import(ui,&hub.scan);
+    if(czl.boot){
+        if(ok && hub.scan.added)ui->game=hub.scan.first;
+        lib_clear_issues();
+        hub_page_set(HUB_GAME);
+        return;
+    }
+    if(ok && before.added<=hub.scan.existing){
+        if(!hub.scan.added && before.added)hub.scan.first=before.first;
+        hub.scan.added+=before.added;
+        hub.scan.existing-=before.added;
+    }
+    show_result(ok);
 }
 
 void hub_transfer_input(struct md_ui *ui,uint32_t k,bool *redraw)
@@ -104,20 +144,24 @@ void hub_transfer_input(struct md_ui *ui,uint32_t k,bool *redraw)
          * directory must not block USB repair or the independent root OTA file.
          * A failed mount or interrupted power-down still needs a real retry. */
         bool indexed=hub_import(ui,prepare?NULL:&hub.scan);
-        if(!indexed && (hub.usb_result==SCAN_ONLY || !library_ready() ||
-                        hub_shutdown_seconds(false)==HUB_POWER_DUE))
-            hub_page_set(scan_failed());
-        else if(prepare){
-            ota_boot_cancel();
-            hub_page_set(HUB_USB_CONFIRM);
-        }else{
-            hub_page_set(HUB_RESULT);
-            hub_probe_update(false);
-            if(hub.usb_result==USB_CHECKING)transfer_update();
-        }
+        if(prepare){
+            if(!indexed && (!library_ready() || hub_shutdown_seconds(false)==HUB_POWER_DUE))
+                hub_page_set(scan_failed());
+            else{
+                ota_boot_cancel();
+                hub_page_set(HUB_USB_CONFIRM);
+            }
+        }else if(!indexed || !hub_czl_start(false))show_result(indexed);
         *redraw=true;
         break;
     }
+    case HUB_CZL:
+        if(hub_usb_active() || store_busy() || store_scanning() || diag_link_sd_busy() ||
+           ota_busy || hub_shutdown_seconds(false))break;
+        if(czl.phase!=CZL_WORK && !a && !b)break;
+        if(!czl_step(a,b && czl.phase!=CZL_WORK))finish_packages(ui);
+        *redraw=true;
+        break;
     case HUB_RESULT:{
         bool checking=hub.usb_result==USB_CHECKING;
         bool leave=b || (a && !checking);

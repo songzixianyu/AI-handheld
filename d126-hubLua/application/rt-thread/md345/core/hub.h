@@ -14,7 +14,7 @@ static inline bool hub_exists(const char *path) { struct stat st; return stat(pa
 enum hub_page { HUB_MENU, HUB_SEARCH, HUB_GAME, HUB_TRANSFER, HUB_SETTINGS, HUB_PROFILE,
     HUB_STORE, HUB_USB, HUB_USB_CONFIRM, HUB_EXIT_USB, HUB_RESULT, HUB_NETWORK,
     HUB_SAVED, HUB_FORGET, HUB_WIFI_OFF, HUB_SCAN, HUB_PASSWORD, HUB_REMOVE, HUB_CLEANUP, HUB_NO_CARD, HUB_IMPORT,
-    HUB_STORE_ASK, HUB_STORE_CANCEL, HUB_OTA, HUB_ISSUES, HUB_USB_FAIL, HUB_AI, HUB_AI_EDIT, HUB_LANGUAGE, HUB_STORE_SEARCH, HUB_STORE_FILTER, HUB_STORE_START, HUB_DIAG, HUB_PAGE_COUNT };
+    HUB_STORE_ASK, HUB_STORE_CANCEL, HUB_OTA, HUB_ISSUES, HUB_USB_FAIL, HUB_AI, HUB_AI_EDIT, HUB_LANGUAGE, HUB_STORE_SEARCH, HUB_STORE_FILTER, HUB_STORE_START, HUB_DIAG, HUB_CZL, HUB_PAGE_COUNT };
 void hub_page_set(enum hub_page page);
 bool hub_store_take_launch(unsigned *game);
 void hub_store_return(void);
@@ -101,6 +101,7 @@ bool hub_store_refreshable(void);
 bool hub_account_paused(void);
 int hub_profile_level(void);
 bool hub_import(struct md_ui *ui,struct scan_result *result);
+bool hub_czl_start(bool boot);
 int hub_usb_start(void);
 int hub_usb_stop(bool unattended);
 int hub_ejected(void);

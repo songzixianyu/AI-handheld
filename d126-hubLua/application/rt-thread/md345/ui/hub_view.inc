@@ -37,6 +37,7 @@ void hub_draw(uint16_t *fb,const struct md_ui *ui)
     case HUB_SEARCH:
     case HUB_PASSWORD:keyboard_view();break;
     case HUB_TRANSFER:transfer_view();break;
+    case HUB_CZL:czl_view();break;
     case HUB_SETTINGS:wifi_settings_view();break;
     case HUB_WIFI_OFF:wifi_off_view();break;
     case HUB_FORGET:wifi_forget_view();break;

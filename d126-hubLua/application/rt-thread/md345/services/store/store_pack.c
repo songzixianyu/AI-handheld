@@ -86,7 +86,7 @@ enum store_dl store_reclaim(void)
     return DL_OK;
 }
 
-static enum store_dl copy_payload(FILE *in,const char *name,unsigned size)
+static enum store_dl copy_payload(FILE *in,const char *name,unsigned size,bool (*stop)(void))
 {
     char path[128];
     if(snprintf(path,sizeof path,TMP_DIR "/%s",name)>=(int)sizeof path)return DL_FORMAT;
@@ -98,7 +98,7 @@ static enum store_dl copy_payload(FILE *in,const char *name,unsigned size)
     enum store_dl rc=DL_OK;
     while(size){
         unsigned ask=size>sizeof buf?sizeof buf:size;
-        if(cancelled()){rc=DL_IDLE;break;}
+        if(stop()){rc=DL_IDLE;break;}
         if(!read_exact(in,buf,ask) || fwrite(buf,1,ask,out)!=ask){rc=DL_STORAGE;break;}
         if(bank){
             if(first)memcpy(&expected,buf,4);
@@ -114,7 +114,7 @@ static enum store_dl copy_payload(FILE *in,const char *name,unsigned size)
 
 /* CZL2 extends the flat root with ordered pairs S<n>/PIXELS.BIN, SOUND.BIN.
  * Parse only these canonical paths. Never extract arbitrary relative names. */
-static enum store_dl walk(FILE *f,char *id,unsigned cap,bool write)
+static enum store_dl walk(FILE *f,char *id,unsigned cap,bool write,bool (*stop)(void))
 {
     unsigned char n,k;
     char magic[4],name[32];
@@ -124,6 +124,11 @@ static enum store_dl walk(FILE *f,char *id,unsigned cap,bool write)
     unsigned unit=card_unit(&fs);
     if(!unit)return DL_STORAGE;
     uint64_t need=unit;
+    /* FatFs can clamp a seek past EOF. Check each declared payload against
+     * the actual length before asking about a replacement or writing files. */
+    if(fseek(f,0,SEEK_END))return DL_STORAGE;
+    long length=ftell(f);
+    if(length<0 || fseek(f,0,SEEK_SET))return DL_STORAGE;
     if(!read_exact(f,magic,4) || (memcmp(magic,"CZL1",4) && memcmp(magic,"CZL2",4)) ||
        !read_exact(f,&n,1) || !n || n>=cap || !read_exact(f,id,n))return DL_FORMAT;
     bool multi=magic[3]=='2';
@@ -133,9 +138,11 @@ static enum store_dl walk(FILE *f,char *id,unsigned cap,bool write)
     unsigned roots=0;
     for(unsigned i=0;i<count;i++){
         unsigned size;
-        if(cancelled())return DL_IDLE;
+        if(stop())return DL_IDLE;
         if(!read_exact(f,&k,1) || !k || k>=sizeof name || !read_exact(f,name,k) ||
            !read_exact(f,&size,4))return DL_FORMAT;
+        long pos=ftell(f);
+        if(pos<0 || pos>length || size>(unsigned long)(length-pos))return DL_FORMAT;
         name[k]=0;
         if(strlen(name)!=k)return DL_FORMAT;
         char *slash=strchr(name,'/');
@@ -167,13 +174,12 @@ static enum store_dl walk(FILE *f,char *id,unsigned cap,bool write)
         }
         need+=rounded(size,unit);
         if(write){
-            enum store_dl rc=copy_payload(f,name,size);
+            enum store_dl rc=copy_payload(f,name,size,stop);
             if(rc!=DL_OK)return rc;
         }else if(fseek(f,size,SEEK_CUR))return DL_FORMAT;
     }
     if(roots<4 || roots>5 || pending || !lib_asset_set(seen,stage!=0))return DL_FORMAT;
-    long end=ftell(f);
-    if(end<0 || fseek(f,0,SEEK_END) || end!=ftell(f))return DL_FORMAT;
+    if(ftell(f)!=length)return DL_FORMAT;
     /* Reserve long-name directory records for all stage entries. */
     need+=rounded((uint64_t)(count-roots)/2*64+384,unit)-unit;
     return write || enough(&fs,need)?DL_OK:DL_FULL;
@@ -181,14 +187,20 @@ static enum store_dl walk(FILE *f,char *id,unsigned cap,bool write)
 
 enum store_dl store_unpack(const char *pack,const char *file_name,bool replace)
 {
+    return store_extract(pack,file_name,replace,cancelled);
+}
+
+enum store_dl store_extract(const char *pack,const char *file_name,bool replace,bool (*stop)(void))
+{
     FILE *f;
     char id[64],dest[96],expect[72];
-    if(!pack || !file_name)return DL_STORAGE;
+    if(!pack || !file_name || !stop)return DL_STORAGE;
+    if(stop())return DL_IDLE;
     enum store_dl rc=store_reclaim();
     if(rc!=DL_OK)return rc;
     f=fopen(pack,"rb");
     if(!f)return DL_STORAGE;
-    rc=walk(f,id,sizeof id,false);
+    rc=walk(f,id,sizeof id,false,stop);
     fclose(f);
     if(rc!=DL_OK)return rc;
     snprintf(expect,sizeof expect,"%s.CZL",id);
@@ -207,7 +219,7 @@ enum store_dl store_unpack(const char *pack,const char *file_name,bool replace)
     if(mkdir(TMP_DIR,0777))return DL_STORAGE;
     f=fopen(pack,"rb");
     char check[64];
-    rc=f?walk(f,check,sizeof check,true):DL_STORAGE;
+    rc=f?walk(f,check,sizeof check,true,stop):DL_STORAGE;
     if(f)fclose(f);
     if(rc==DL_OK && strcmp(check,id))rc=DL_FORMAT;
     /* Validate the extracted manifest and its banks before moving the old game. */
@@ -215,7 +227,7 @@ enum store_dl store_unpack(const char *pack,const char *file_name,bool replace)
         int status=lib_clean_dir(TMP_DIR,LIB_CHECK_GAME);
         if(status!=LIB_DIR_OK)rc=status==LIB_DIR_EXTRA?DL_FORMAT:DL_STORAGE;
     }
-    if(rc==DL_OK && cancelled())rc=DL_IDLE;
+    if(rc==DL_OK && stop())rc=DL_IDLE;
     if(rc!=DL_OK){
         drop_dir(TMP_DIR);
         return rc;

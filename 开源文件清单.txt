@@ -351,6 +351,8 @@ application/rt-thread/md345/services/network/wifi_manager.inc
 application/rt-thread/md345/services/network/wifi_profiles.inc
 application/rt-thread/md345/services/ota/hub_ota.c
 application/rt-thread/md345/services/ota/hub_ota.h
+application/rt-thread/md345/services/storage/czl_import.c
+application/rt-thread/md345/services/storage/czl_import.h
 application/rt-thread/md345/services/storage/hub_import.c
 application/rt-thread/md345/services/storage/md_library.c
 application/rt-thread/md345/services/storage/md_library.h

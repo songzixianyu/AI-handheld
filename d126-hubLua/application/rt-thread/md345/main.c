@@ -23,6 +23,7 @@
 #include "drivers/input/md_control.h"
 #include "drivers/audio/md_audio.h"
 #include "services/storage/md_storage.h"
+#include "services/storage/czl_import.h"
 
 #define VOLUME_KEYS (MD_KEY_VOL_UP | MD_KEY_VOL_DOWN)
 #define FRAME_US 16667u
@@ -396,6 +397,8 @@ int main(void)
     uint64_t next=0, repeat=0, hide_volume=0, hide_notice=0;
     uint32_t old=keys_ok?poll_keys():0, suppress=0, latched=0, test_volume=0;
     bool redraw=!display_ok;
+    /* Confirm the boot slot before any potentially long card installation. */
+    if(display_ok && keys_ok && hub_czl_start(true))redraw=!present(NULL);
 
     for (;;) {
         unsigned seconds=warning_seconds();
@@ -454,7 +457,8 @@ int main(void)
         if(ui.page==LIBRARY && refresh_meter())redraw=true;
         if(hub.page==HUB_AI)ai_keys(keys,ui.volume);
         pressed=navigation_press(keys,pressed,now);
-        bool importing=hub.page==HUB_IMPORT;
+        bool importing=hub.page==HUB_IMPORT ||
+                       (hub.page==HUB_CZL && (czl.phase==CZL_WORK || pressed));
         bool handled=hub_input(&ui,pressed,&redraw);
         bool launch=handled && begin_store_game();
         if(handled && !launch){

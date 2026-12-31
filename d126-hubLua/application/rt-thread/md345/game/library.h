@@ -16,6 +16,8 @@ typedef struct {
 extern int (*lib_progress)(void);
 /* Returns valid folder count or -1 on directory or allocation error. */
 int lib_scan(const char *root,unsigned *invalid);
+int lib_czl_name(const char *leaf);
+int lib_has_packages(void);
 typedef struct { char dir[76]; const char *reason; } LibIssue;
 const LibIssue *lib_issue(unsigned index);
 void lib_clear_issues(void);
